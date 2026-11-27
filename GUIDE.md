@@ -12,12 +12,10 @@ Package: [`@imazeo/sdk`](https://www.npmjs.com/package/@imazeo/sdk) (npm org `im
 Source: [Imazeohq/imazeo-typescript](https://github.com/Imazeohq/imazeo-typescript).
 Use the package README for runtime details.
 
-Create a Customer account, complete required verification, create a project and
-issue a project key. Set IMAZEO_API_KEY in protected server configuration and
-IMAZEO_API_ORIGIN to the supplied API origin (no /v1 suffix; production default
-`https://api.imazeo.com`). Use HTTPS outside loopback development. A key can
-resolve its project through GET /v1/api-key/context; that response has projectId
-and keyId, not plan limits or the secret key.
+Create an Imazeo account and project, then issue a project key. Set IMAZEO_API_KEY
+in protected server configuration. The SDK uses https://api.imazeo.com by default.
+Pass the origin option to connect to a different API host. Use HTTPS outside
+loopback. GET /v1/api-key/context returns the project ID and key ID.
 
 The Main site's documentation paths, served by your configured Main origin, are:
 /docs/getting-started/, /docs/authentication/ and /docs/projects/.
@@ -33,8 +31,8 @@ API deployment with the required entitlements and credits.
 ```typescript
 import { readFile, writeFile } from "node:fs/promises";
 import { Imazeo } from "@imazeo/sdk";
-const { IMAZEO_API_KEY: apiKey, IMAZEO_API_ORIGIN: baseUrl } = process.env;
-if (!apiKey || !baseUrl) throw new Error("Set key and API origin");
+const { IMAZEO_API_KEY: apiKey } = process.env;
+if (!apiKey) throw new Error("Set key");
 const client = new Imazeo({
   apiKey,
   baseUrl,
@@ -122,6 +120,8 @@ See /docs/errors/ and /docs/troubleshooting/.
 
 PDF/code output is transient unless you retain the bytes or save a private
 artifact. The artifacts and outputs resources support storage and inventory.
+Use `client.outputs.summary('generated')` to count generated outputs.
+Pass `scope=generated` in the outputs list query to apply the same filter.
 Account/project/key management, billing and Admin APIs remain outside the SDK.
 Use Customer Bearer authentication for account management, not a project key.
 Do not combine Bearer and X-API-Key in one request.
@@ -145,6 +145,10 @@ Production and reference paths: /docs/outputs/, /docs/limits/, /docs/security/,
 operations.
 
 ## Processing, conversions and dynamic QR
+
+DOCX creation uses `POST /v1/projects/{projectId}/conversions/docx`, matching the
+explicit XLSX, PPTX and website engine paths. The bare conversion path is for
+listing jobs, not creating DOCX jobs.
 
 Get a credit quote before creating a conversion. Quote kinds are `docx.render`,
 `xlsx.render`, `pptx.render` and `website.capture`, each with `units: 1` for a

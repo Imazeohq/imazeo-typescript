@@ -393,12 +393,14 @@ export type ConversionRequestOptions = {
   signal?: AbortSignal;
 };
 export type ConversionEngine = 'docx' | 'xlsx' | 'pptx' | 'website';
+export type OutputScope = 'all' | 'generated';
 export type ListOptions = {
   page?: number;
   limit?: number;
   q?: string;
   kind?: string;
   type?: string;
+  scope?: OutputScope;
   search?: string;
   status?: 'active' | 'paused' | 'deleted';
 };

@@ -5,7 +5,7 @@ Official **server-side** TypeScript/JavaScript SDK for Imazeo.
 |                |                                                         |
 | -------------- | ------------------------------------------------------- |
 | Package        | `@imazeo/sdk`                                           |
-| SDK version    | `1.1.0`                                                 |
+| SDK version    | `1.1.1`                                                 |
 | Default API    | `v1`                                                    |
 | Supported APIs | `v1`                                                    |
 | Runtime        | Node.js **20+** (native `fetch`)                        |
@@ -44,7 +44,6 @@ import { Imazeo } from "@imazeo/sdk";
 
 const client = new Imazeo({
   apiKey: process.env.IMAZEO_API_KEY!,
-  baseUrl: process.env.IMAZEO_API_ORIGIN!, // required deployment configuration
   // projectId is optional; otherwise resolved via /v1/api-key/context
 });
 
@@ -147,7 +146,7 @@ try {
 ## API version vs package version
 
 - **API** path version: `v1` (configured via `apiVersion`)
-- **SDK** SemVer: `package.json` → `1.1.0`
+- **SDK** SemVer: `package.json` → `1.1.1`
 
 `Imazeo.apiCompatibility` reports supported API versions.
 
