@@ -1,21 +1,10 @@
 # @imazeo/sdk
 
-Official **server-side** TypeScript/JavaScript SDK for Imazeo.
+Official server-side TypeScript and JavaScript SDK for Imazeo API v1. Transform images, work
+with PDFs, render Office documents and public websites, generate QR codes and
+barcodes, and manage saved outputs within an Imazeo project.
 
-|                |                                                         |
-| -------------- | ------------------------------------------------------- |
-| Package        | `@imazeo/sdk`                                           |
-| SDK version    | `1.1.2`                                                 |
-| Default API    | `v1`                                                    |
-| Supported APIs | `v1`                                                    |
-| Runtime        | Node.js **20+** (native `fetch`)                        |
-| Registry       | [npm](https://www.npmjs.com/package/@imazeo/sdk)        |
-| Source         | [GitHub](https://github.com/Imazeohq/imazeo-typescript) |
-
-> **Security:** Secret API keys (`X-API-Key`) are for trusted servers only.
-> Do **not** ship this client with a secret key in browsers.
-
-Integration contract and learning path: [GUIDE.md](GUIDE.md).
+**Requires Node.js 20+.** [npm](https://www.npmjs.com/package/@imazeo/sdk) · [API documentation](https://imazeo.com/docs/)
 
 ## Install
 
@@ -23,18 +12,9 @@ Integration contract and learning path: [GUIDE.md](GUIDE.md).
 npm install @imazeo/sdk
 ```
 
-Requires Node.js 20+. Create a project API key in the
-[Imazeo Customer portal](https://app.imazeo.com).
-Default API origin is `https://api.imazeo.com` (override with `baseUrl` when needed).
-
-## Learning path
-
-Read the self-contained [integration guide](GUIDE.md) for project/key setup,
-language examples, PDF response types, pagination, output retention, troubleshooting
-and production practices.
-
-The default HTTP transport refuses redirects so credentials stay on the configured
-API origin.
+Create a project API key in the [Imazeo customer portal](https://app.imazeo.com/)
+and set `IMAZEO_API_KEY` in your server environment. The SDK connects to
+`https://api.imazeo.com` and discovers the project for the key by default.
 
 ## Quick start
 
@@ -42,10 +22,10 @@ API origin.
 import { writeFile } from "node:fs/promises";
 import { Imazeo } from "@imazeo/sdk";
 
-const client = new Imazeo({
-  apiKey: process.env.IMAZEO_API_KEY!,
-  // projectId is optional; otherwise resolved via /v1/api-key/context
-});
+const apiKey = process.env.IMAZEO_API_KEY;
+if (!apiKey) throw new Error("Set IMAZEO_API_KEY");
+
+const client = new Imazeo({ apiKey });
 
 const qr = await client.qr.generate({
   content: "https://imazeo.com",
@@ -55,16 +35,14 @@ const qr = await client.qr.generate({
 await writeFile("qr.png", qr.data);
 ```
 
-## Authentication
+## API keys
 
-```ts
-new Imazeo({ apiKey: process.env.IMAZEO_API_KEY! });
-```
-
-Sends `X-API-Key` only. Never send `Authorization` together with an API key
-(backend rejects that combination).
+Keep the project key in server-side configuration. The SDK sends it in
+`X-API-Key` and refuses redirects by default to keep it on the configured origin.
 
 ## Resources
+
+Available tools and limits depend on your project plan.
 
 | Resource              | Methods                                                                                               |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -101,7 +79,7 @@ const out = await client.transforms.create({
 
 ```ts
 const out = await client.transforms.create({
-  url: "https://example.com/image.jpg",
+  url: "https://imazeo.com/examples/assets/field-notebook.png",
   transform: { width: 640, format: "jpeg" },
 });
 ```
@@ -143,17 +121,16 @@ try {
 | `appName`    | —                        | Appended to User-Agent                 |
 | `fetch`      | global `fetch`           | Tests / custom agents                  |
 
-## API version vs package version
+## API version
 
 - **API** path version: `v1` (configured via `apiVersion`)
-- **SDK** SemVer: `package.json` → `1.1.2`
 
 `Imazeo.apiCompatibility` reports supported API versions.
 
-## Not included
+## Integration guide
 
-Portal JWT APIs (projects CRUD, API-key management, usage, plans, tickets, auth),
-admin APIs, and browser secret-key usage.
+See the [integration guide](https://github.com/Imazeohq/imazeo-typescript/blob/main/GUIDE.md) for image processing, multi-page PDF
+responses, conversion jobs, dynamic QR, pagination and output retention.
 
 ## Development
 
@@ -164,10 +141,6 @@ npm run build
 ```
 
 OpenAPI sync notes: [`openapi/README.md`](openapi/README.md).
-
-## License
-
-MIT
 
 ## Barcode and PDF notes
 
@@ -188,3 +161,7 @@ await client.barcodes.generate({
   includeText: false,
 });
 ```
+
+## License
+
+MIT

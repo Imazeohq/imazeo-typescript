@@ -32,7 +32,7 @@ npm run release
 ```
 
 You will be prompted for version bump and GitHub Release.  
-This syncs `src/version.ts`, commits, tags `vX.Y.Z`, and pushes.  
+This syncs `src/version.ts` and the contract metadata, commits, tags `vX.Y.Z`, and pushes.
 The tag triggers **Actions → Publish SDK**, which publishes the same version to
 npm and JSR in separate jobs. Use **Re-run failed jobs** if one registry fails.
 

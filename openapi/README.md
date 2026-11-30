@@ -5,10 +5,8 @@ API-key OpenAPI snapshot as [`backend.json`](backend.json).
 
 To refresh after a reviewed API release:
 
-1. Export OpenAPI from the published Imazeo API (or a reviewed release artifact).
-2. Replace `backend.json` in this folder.
-3. Update `contract-meta.json` (generation date / source hash) when present.
+1. Review the API v1 project-key operations from the release contract.
+2. Replace `backend.json` with the project-key snapshot.
+3. Update the review date and SHA-256 of the UTF-8 snapshot with LF line endings in `contract-meta.json`.
 4. Diff SDK models against the new schemas; bump SemVer if public types change.
 5. Run `npm test && npm run build`.
-
-Do not expand the public SDK surface to admin or customer JWT portal APIs.
