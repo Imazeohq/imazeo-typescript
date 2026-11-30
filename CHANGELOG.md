@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.1.2
+
+### Added
+
+- Outputs `scope` option (`all` or `generated`) for `outputs.list()` and `outputs.summary()`.
 
 ### Changed
 
 - DOCX uploads use `POST /v1/projects/{projectId}/conversions/docx`.
+- Package description and keywords cover conversions, website capture, dynamic QR and outputs.
 
 ## 1.1.0
 

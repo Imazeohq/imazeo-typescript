@@ -1,14 +1,14 @@
 {
   "name": "@imazeo/sdk",
-  "sdkVersion": "1.1.1",
+  "sdkVersion": "1.1.2",
   "defaultApiVersion": "v1",
   "supportedApiVersions": [
     "v1"
   ],
   "openapiContractNote": "Project-scoped API-key contract: media, conversions, dynamic QR, artifacts, outputs, credit quotes and operations (API v1).",
   "generatedFromBackend": {
-    "date": "2026-11-26",
+    "date": "2026-11-30",
     "source": "Reviewed API v1 contract",
-    "sha256": "8a0a8c2745b730e9c91fe657d4ab674ab76746af91c8e553b5af2923cde4c5bf"
+    "sha256": "6b2f15dae2b2e8e7d582bbf69ac8533069b7a82af1ea5d0cdc6b820695a9b567"
   }
 }
