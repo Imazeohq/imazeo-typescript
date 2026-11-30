@@ -1,7 +1,7 @@
 {
   "name": "@imazeo/sdk",
   "version": "1.1.1",
-  "description": "Official Imazeo TypeScript/JavaScript SDK for server-side image, transform, PDF, QR, and barcode APIs",
+  "description": "Official Imazeo TypeScript/JavaScript SDK for image transforms, PDF tools, document conversions, website capture, static and dynamic QR codes, barcodes, and saved outputs",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -38,6 +38,10 @@
     "pdf",
     "qr",
     "barcode",
+    "conversions",
+    "website-capture",
+    "dynamic-qr",
+    "outputs",
     "sdk"
   ],
   "license": "MIT",

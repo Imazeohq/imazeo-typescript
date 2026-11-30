@@ -28,9 +28,22 @@ const json = (data: unknown, meta: object = {}) =>
   );
 
 describe('project features', () => {
+  it('sends the generated scope for both output queries', async () => {
+    const sdk = client((url, init) => {
+      expect(url.origin).toBe('https://api.imazeo.com');
+      expect(init.method).toBe('GET');
+      expect(url.searchParams.get('scope')).toBe('generated');
+      if (url.pathname.endsWith('/outputs/summary')) return json({ total: 1 });
+      expect(url.pathname).toBe('/v1/projects/project/outputs');
+      return json([{ id: 'output' }]);
+    });
+    expect((await sdk.outputs.summary('generated')).total).toBe(1);
+    expect((await sdk.outputs.list({ scope: 'generated' })).items[0]?.id).toBe('output');
+  });
+
   it('binds conversions to quotes, preserves false options, and uploads exact bytes', async () => {
     const sdk = client(async (url, init) => {
-      expect(url.pathname).toBe('/v1/projects/project/conversions');
+      expect(url.pathname).toBe('/v1/projects/project/conversions/docx');
       expect(url.searchParams.get('renderHeaders')).toBe('false');
       const headers = new Headers(init.headers);
       expect(headers.get('Idempotency-Key')).toBe(key);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Keep src/version.ts SDK_VERSION in sync after release-it bumps package.json. */
+/** Keep the SDK constant and contract metadata in sync with the release version. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 const path = join(root, 'src', 'version.ts');
+const contractPath = join(root, 'openapi', 'contract-meta.json');
 const source = readFileSync(path, 'utf8');
 const next = source.replace(
   /export const SDK_VERSION = ['"][^'"]+['"]/,
@@ -18,7 +19,10 @@ if (!next.includes(`SDK_VERSION = '${version}'`)) {
   process.exit(1);
 }
 writeFileSync(path, next, 'utf8');
-const add = spawnSync('git', ['add', 'src/version.ts'], {
+const contract = JSON.parse(readFileSync(contractPath, 'utf8'));
+contract.sdkVersion = version;
+writeFileSync(contractPath, JSON.stringify(contract, null, 2) + '\n', 'utf8');
+const add = spawnSync('git', ['add', 'src/version.ts', 'openapi/contract-meta.json'], {
   cwd: root,
   stdio: 'inherit',
   shell: process.platform === 'win32',

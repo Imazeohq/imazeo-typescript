@@ -86,10 +86,7 @@ export class ConversionsResource extends ProjectResource {
     return (
       await this.http.requestMultipartJson<ConversionJob>(
         'POST',
-        await this.url(
-          engine === 'docx' ? ['conversions'] : ['conversions', engine],
-          options,
-        ),
+        await this.url(['conversions', engine], options),
         form,
         {
           headers: processingHeaders(request),

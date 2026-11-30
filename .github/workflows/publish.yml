@@ -1,22 +1,22 @@
-# Publishes @imazeo/sdk to npm with provenance via Trusted Publisher (OIDC).
+# Publishes @imazeo/sdk to npm and JSR with OIDC.
 #
 # Local (PowerShell):
 #   $env:RELEASE_MODE="true"; npm run release
 #   → interactive bump + GitHub Release; commit/tag/push
-#   → this workflow publishes to npm with provenance
+#   → this workflow publishes the same version to both registries
 #
 # GitHub-only: Releases UI from tag vX.Y.Z, or Actions → Run workflow
 #
 # Trusted Publisher: Imazeohq / imazeo-typescript / publish.yml
 
 
-name: Publish npm
+name: Publish SDK
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing git tag to publish (e.g. v1.0.1). Leave empty to use the default branch tip (only if that version is not yet on npm).'
+        description: 'Existing git tag to publish (e.g. v1.0.1). Leave empty to use the default branch tip.'
         required: false
         type: string
   push:
@@ -25,23 +25,25 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   publish:
+    name: Publish to npm
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.tag || github.ref }}
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
       - name: Verify release metadata
         run: python3 scripts/check-release.py
         env:
-          GITHUB_REF_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && 'tag' || github.ref_type }}
-          GITHUB_REF_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.tag || github.ref_name }}
+          RELEASE_TAG: ${{ inputs.tag }}
 
       - uses: actions/setup-node@v4
         with:
@@ -58,3 +60,30 @@ jobs:
 
       - name: Publish to npm (OIDC / provenance)
         run: npm run release
+
+  publish-jsr:
+    name: Publish to JSR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          persist-credentials: false
+      - name: Verify release metadata
+        run: python3 scripts/check-release.py
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare JSR package
+        run: node scripts/prepare-jsr.mjs "$RUNNER_TEMP/jsr-package"
+      - name: Check and publish to JSR (OIDC)
+        working-directory: ${{ runner.temp }}/jsr-package
+        run: |
+          npx --yes deno@2.9.6 publish --dry-run --no-lock
+          npx --yes deno@2.9.6 publish --no-lock
