@@ -13,8 +13,11 @@ version = re.search(MANIFEST_PATTERN, (ROOT / MANIFEST).read_text(), re.MULTILIN
 constant = re.search(CONSTANT_PATTERN, (ROOT / CONSTANT).read_text()).group(1)
 assert re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?", version), "Invalid SemVer"
 assert version == constant, "Package metadata and SDK User-Agent version disagree"
-if os.environ.get("GITHUB_REF_TYPE") == "tag":
-    assert os.environ.get("GITHUB_REF_NAME") == "v" + version, "Tag and SDK version disagree"
+tag = os.environ.get("RELEASE_TAG")
+if not tag and os.environ.get("GITHUB_REF_TYPE") == "tag":
+    tag = os.environ["GITHUB_REF_NAME"]
+if tag:
+    assert tag == "v" + version, "Tag and SDK version disagree"
 for required in ("LICENSE", "README.md", "GUIDE.md", "CHANGELOG.md"):
     assert (ROOT / required).is_file(), "Missing package document: " + required
 assert "MIT License" in (ROOT / "LICENSE").read_text(), "Review SDK licensing"
