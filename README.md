@@ -7,7 +7,7 @@
 
 Use the official Imazeo API v1 client from a Node.js server. Resize images, process PDFs, convert Office files, capture web pages and generate QR codes or barcodes. The SDK uses native Fetch, FormData and typed ESM exports with no runtime dependencies.
 
-[API reference](https://imazeo.com/docs/api-reference/) · [Integration guide](GUIDE.md) · [Examples](https://github.com/Imazeohq/imazeo-typescript/tree/main/examples) · [Release history](CHANGELOG.md)
+[SDK documentation](https://imazeo.com/docs/sdks/) · [API reference](https://imazeo.com/docs/api-reference/) · [Integration guide](GUIDE.md) · [Examples](https://github.com/Imazeohq/imazeo-typescript/tree/main/examples) · [Release history](CHANGELOG.md)
 
 ## Install
 
