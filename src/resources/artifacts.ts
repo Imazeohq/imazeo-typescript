@@ -32,13 +32,28 @@ export class ArtifactsResource extends ProjectResource {
       contentType: input.contentType,
     });
     const form = new FormData();
+    const {
+      kind,
+      displayName,
+      contentType,
+      sourceImageId,
+      password,
+      requestSnapshot,
+    } = input;
+    if (kind === 'pdf_protect' && !password)
+      throw new Error('A protected PDF requires its password');
+    for (const [key, value] of Object.entries({
+      kind,
+      displayName,
+      contentType,
+      sourceImageId,
+      password,
+    })) {
+      if (value !== undefined) form.append(key, value);
+    }
+    if (requestSnapshot !== undefined)
+      form.append('requestSnapshot', JSON.stringify(requestSnapshot));
     appendFile(form, 'file', prepared);
-    for (const [key, value] of Object.entries(input))
-      if (value !== undefined)
-        form.append(
-          key,
-          key === 'requestSnapshot' ? JSON.stringify(value) : String(value),
-        );
     return (
       await this.http.requestMultipartJson<ToolArtifact>(
         'POST',

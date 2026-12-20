@@ -1,36 +1,28 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { Imazeo } from '@imazeo/sdk';
+import { basename, extname } from 'node:path';
+import { run } from './client.mjs';
 
-async function main() {
-  const apiKey = process.env.IMAZEO_API_KEY;
-  if (!apiKey) throw new Error('Set IMAZEO_API_KEY');
-  const inputPath = process.argv[2];
-  if (!inputPath) throw new Error('Usage: node examples/upload-transform.mjs <image>');
+const path = process.argv[2];
+const formats = new Map([
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.png', 'image/png'],
+  ['.webp', 'image/webp'],
+]);
+const contentType = path && formats.get(extname(path).toLowerCase());
+if (!contentType)
+  throw new Error('Pass a JPEG, PNG or WebP file as the first argument');
 
-  const client = new Imazeo({
-    apiKey,
-    baseUrl: process.env.IMAZEO_BASE_URL ?? 'https://api.imazeo.com',
-    projectId: process.env.IMAZEO_PROJECT_ID,
+await run(async (client) => {
+  const image = await client.images.upload(await readFile(path), {
+    filename: basename(path),
+    contentType,
   });
-
-  const bytes = new Uint8Array(await readFile(inputPath));
-  const image = await client.images.upload({
-    data: bytes,
-    filename: 'input.bin',
-    contentType: 'application/octet-stream',
-  });
-  console.log('uploaded', image._id, image.metadata);
-
-  const transformed = await client.transforms.create({
+  console.log('Stored original image ID', image._id);
+  const result = await client.transforms.create({
     imageId: image._id,
     mode: 'EPHEMERAL',
     transform: { width: 800, format: 'webp', quality: 80 },
   });
-  await writeFile('out.webp', transformed.data);
-  console.log('wrote out.webp', transformed.transformationId);
-}
-
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
+  await writeFile('resized.webp', result.data, { flag: 'wx' });
 });

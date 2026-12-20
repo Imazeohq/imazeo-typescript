@@ -1,12 +1,11 @@
-# OpenAPI contract sync
+# Project API contract
 
-This package does not depend on a live backend at install time. It ships a reviewed
-API-key OpenAPI snapshot as [`backend.json`](backend.json).
+[backend.json](backend.json) contains the API v1 operations accessible with `X-API-Key`. The SDK ships the snapshot and [review metadata](contract-meta.json). Installing or importing the client requires no access to an Imazeo server.
 
-To refresh after a reviewed API release:
+## Refresh the contract
 
-1. Review the API v1 project-key operations from the release contract.
-2. Replace `backend.json` with the project-key snapshot.
-3. Update the review date and SHA-256 of the UTF-8 snapshot with LF line endings in `contract-meta.json`.
-4. Diff SDK models against the new schemas; bump SemVer if public types change.
-5. Run `npm test && npm run build`.
+Run `node scripts/sync-contract.mjs` from the package root with two arguments, the file path to a reviewed OpenAPI export and its review date in `YYYY-MM-DD` format.
+
+The script selects operations with standalone API-key authentication, checks their route scope, retains reachable schemas, normalizes duplicate header names and writes a SHA-256 fingerprint over UTF-8 JSON with LF line endings. Review the diff for new inputs, credentials, response types, limits and error codes. OpenAPI describes the wire format. Check multipart JSON fields, base64 encoding and processing rules against the corresponding API implementation.
+
+Update the client, public types and [integration guide](../GUIDE.md) together. Extend the operation coverage test in the repository for each new method and add focused request and response tests. Run the [package checks](https://github.com/Imazeohq/imazeo-typescript/blob/main/RELEASE.md). The release process synchronizes the package version with the contract metadata.

@@ -137,8 +137,7 @@ export type NormalizedTransformSpec = Omit<
 };
 
 export type TransformRequest = (
-  | { imageId: string; url?: never }
-  | { url: string; imageId?: never }
+  { imageId: string; url?: never } | { url: string; imageId?: never }
 ) & {
   mode?: TransformMode;
   maxOutputBytes?: number;
@@ -180,12 +179,7 @@ export type QrGenerateInput = {
 };
 
 export type BarcodeType =
-  | 'code128'
-  | 'code39'
-  | 'ean13'
-  | 'ean8'
-  | 'upca'
-  | 'itf14';
+  'code128' | 'code39' | 'ean13' | 'ean8' | 'upca' | 'itf14';
 
 export type BarcodeGenerateInput = {
   transparent?: boolean;
@@ -203,7 +197,13 @@ export type BarcodeGenerateInput = {
 export type PdfInfo = {
   pageCount: number;
   encrypted: boolean;
-  pages: Array<{ pageNumber: number; width: number; height: number }>;
+  details?: import('./pdf-types.js').PdfInspectionDetails;
+  pages: Array<{
+    pageNumber: number;
+    width: number;
+    height: number;
+    rotation?: 0 | 90 | 180 | 270;
+  }>;
 };
 
 export type PdfRenderOptions = {

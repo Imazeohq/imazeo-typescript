@@ -146,9 +146,16 @@ describe('project features', () => {
       ).revision,
     ).toBe(1);
   });
-  it('persists artifacts with multipart metadata and JSON snapshots', async () => {
-    const sdk = client((_url, init) => {
+  it('sends artifact metadata and the JSON snapshot before exactly one file', async () => {
+    const sdk = client(async (_url, init) => {
       const form = init.body as FormData;
+      const files = form.getAll('file');
+      expect(files).toHaveLength(1);
+      expect(Array.from(form.keys()).at(-1)).toBe('file');
+      const file = files[0] as File;
+      expect(file.type).toBe('image/png');
+      expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array([1]));
+      expect(new Headers(init.headers).get('X-Upload-Length')).toBe('1');
       expect(form.get('kind')).toBe('qr');
       expect(form.get('displayName')).toBe('Company QR');
       expect(form.get('requestSnapshot')).toBe('{"format":"png"}');

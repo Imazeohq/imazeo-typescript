@@ -1,51 +1,35 @@
-# SDK release procedure (`@imazeo/sdk`)
+# Releasing @imazeo/sdk
 
-Release from [Imazeohq/imazeo-typescript](https://github.com/Imazeohq/imazeo-typescript).
-Publish `@imazeo/sdk` to [npm](https://www.npmjs.com/package/@imazeo/sdk)
-and [JSR](https://jsr.io/@imazeo/sdk).
+The [source repository](https://github.com/Imazeohq/imazeo-typescript) publishes the same package version to [npm](https://www.npmjs.com/package/@imazeo/sdk) and [JSR](https://jsr.io/@imazeo/sdk). Publication requires maintainer approval. Never replace an existing registry version.
 
-Prefer **GitHub Actions Trusted Publishing** (OIDC + provenance). Never overwrite a
-published version; ship a patch instead.
+## Verification
 
-## One-time: Trusted Publisher
+Run from a clean checkout with Node.js 24, npm and Python 3. CI also exercises Node.js 20 and 22.
 
-npmjs.com → `@imazeo/sdk` → **Settings** → **Trusted Publisher** → **GitHub Actions**:
+```sh
+npm ci
+python3 scripts/check-release.py
+npm audit --omit=dev --audit-level=high
+npm run typecheck
+npm test
+npm run build
+npm run check:examples
+npm pack --dry-run
+```
 
-| Field | Value |
-| --- | --- |
-| Repository owner | `Imazeohq` |
-| Repository name | `imazeo-typescript` |
-| Workflow filename | `publish.yml` |
-| Environment | leave empty |
+Inspect the npm file list, declaration files, example scripts and [OpenAPI snapshot](openapi/README.md). For JSR, run `node scripts/prepare-jsr.mjs` with a new output directory outside the repository. In that directory run `npx --yes deno@2.9.6 publish --dry-run --no-lock`. This checks the staged source package without publishing it.
 
-In [JSR package settings](https://jsr.io/@imazeo/sdk/settings), link
-`Imazeohq/imazeo-typescript` as the GitHub repository. GitHub Actions uses OIDC
-for both registries.
+## Registry configuration
 
-## Release (PowerShell)
+Configure npm trusted publishing for GitHub Actions, owner `Imazeohq`, repository `imazeo-typescript` and workflow `publish.yml`. The workflow uses no GitHub environment. Link the same repository in [JSR settings](https://jsr.io/@imazeo/sdk/settings). Both jobs request a short-lived OIDC identity.
 
-Commit your work on `main` first (clean working tree required).
+## Authorized release
+
+Review the API and public type changes for semantic versioning. Confirm that the release notes describe the changes, that the chosen version is unused on both registries and that `main` is clean and up to date. The following PowerShell command runs the interactive release tool, commits the version changes, creates the tag, pushes it and creates a GitHub release.
 
 ```powershell
 $env:RELEASE_MODE = "true"
 npm run release
 ```
 
-You will be prompted for version bump and GitHub Release.  
-This syncs `src/version.ts` and the contract metadata, commits, tags `vX.Y.Z`, and pushes.
-The tag triggers **Actions → Publish SDK**, which publishes the same version to
-npm and JSR in separate jobs. Use **Re-run failed jobs** if one registry fails.
-
-## Release from GitHub only
-
-If the version bump is already on `main`:
-
-1. **Releases** → Draft a new release → tag `vX.Y.Z` → Publish  
-   or
-2. **Actions** → **Publish SDK** → **Run workflow** (optional tag `vX.Y.Z`)
-
-## After publish
-
-```powershell
-npm view @imazeo/sdk version
-```
+The version hook updates `src/version.ts` and `openapi/contract-meta.json`. A version tag starts [Publish SDK](.github/workflows/publish.yml). Check both jobs and verify the resulting package versions on the registry pages. If one publication fails, confirm which registry already contains the version and rerun only the failed job for that tag. Fix published package defects with a new version.
