@@ -1,6 +1,6 @@
 {
   "name": "@imazeo/sdk",
-  "sdkVersion": "1.1.2",
+  "sdkVersion": "1.2.0",
   "defaultApiVersion": "v1",
   "supportedApiVersions": [
     "v1"
