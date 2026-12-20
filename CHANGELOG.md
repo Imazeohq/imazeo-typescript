@@ -1,46 +1,23 @@
 # Changelog
 
-## 1.1.0
+Published versions of the [Imazeo SDK](https://www.npmjs.com/package/@imazeo/sdk) target API v1. Each version includes a project-key OpenAPI snapshot.
 
-### Added
+## [1.1.2](https://github.com/Imazeohq/imazeo-typescript/tree/v1.1.2)
 
-- Project context, credit quotes, processing operations, conversions, dynamic QR, artifacts and outputs APIs
+- Send DOCX jobs to `/v1/projects/{projectId}/conversions/docx`.
+- Filter project output lists and counts with `scope: 'generated'`.
+- Include JSR packaging and verify the contract fingerprint alongside the SDK version.
 
-## 1.0.1
+## [1.1.1](https://github.com/Imazeohq/imazeo-typescript/tree/v1.1.1)
 
-### Changed
+- Add credit quotes, processing status and recovery, conversion jobs and dynamic QR management.
+- Support private artifacts, project output lists, QR and barcode design options and processing headers.
 
-- Release packaging and public docs cleanup.
+## [1.0.1](https://github.com/Imazeohq/imazeo-typescript/tree/v1.0.1)
 
-## 1.0.0
+- Update package contents and installation documentation.
 
-### Added
+## [1.0.0](https://github.com/Imazeohq/imazeo-typescript/tree/v1.0.0)
 
-- Initial official TypeScript/JavaScript SDK (`@imazeo/sdk`)
-- Resources: `context`, `images`, `transforms`, `qr`, `barcodes`, `pdf`
-- Typed errors mapped from Imazeo API envelopes
-- API version allowlist (`v1`) separate from SDK SemVer
-- Multipart uploads with required `X-Upload-Length`
-- Binary response helpers for images/PDF/QR/barcode
-- Image list `q` filename-prefix filter
-- Transform download `If-None-Match` → HTTP 304 as `BinaryResult.notModified`
-- Default HTTP transport refuses redirects so `X-API-Key` stays on the configured origin
-- Reviewed API-key-only OpenAPI snapshot bundled as `openapi/backend.json`
-- Native CI verification and independent SemVer/tag checks
-
-### Media contract
-
-- Barcode: required `type` and `content`; optional `format` (`png`/`svg`) and `includeText`
-- PDF merge uses repeated multipart `file` parts in order
-- Integer model types for barcode scale and image hue where applicable
-
-### Out of scope for this SDK
-
-- Tool artifacts CRUD/download
-- Project outputs list
-
-### API compatibility
-
-- Default API: `v1`
-- Supported API versions: `v1`
-- Default base URL: `https://api.imazeo.com`
+- Introduce the TypeScript and JavaScript client for project-key context, image uploads and transformations, QR codes, barcodes and PDF inspection, rendering, merging and extraction.
+- Include typed API errors, multipart upload lengths, conditional transform downloads and redirect refusal.

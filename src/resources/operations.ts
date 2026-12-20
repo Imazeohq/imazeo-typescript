@@ -13,15 +13,12 @@ export class OperationsResource extends ProjectResource {
     return this.json('POST', ['operations', 'lookup'], input);
   }
   async result(id: string): Promise<ProcessingResult> {
-    const result = await this.http.requestBinary(
+    const result = await this.http.requestMedia(
       'GET',
       await this.url(['operations', id, 'result']),
     );
-    if (result.contentType.includes('application/json'))
-      return JSON.parse(new TextDecoder().decode(result.data)).data as Exclude<
-        ProcessingResult,
-        BinaryResult
-      >;
+    if ('meta' in result)
+      return result.data as Exclude<ProcessingResult, BinaryResult>;
     return result;
   }
 }

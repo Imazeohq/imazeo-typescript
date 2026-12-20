@@ -10,9 +10,28 @@ import type {
   ToolArtifact,
 } from '../api-types.js';
 import type { BinaryResult, UploadSource } from '../types.js';
+import type { HtmlCaptureInput, MediaOptions } from '../pdf-types.js';
 import { appendFile, prepareUpload } from '../http/multipart.js';
 import { ProjectResource, processingHeaders } from './project.js';
 export class ConversionsResource extends ProjectResource {
+  /** Capture HTML as image bytes immediately, without creating a conversion job. */
+  async captureHtml(
+    input: HtmlCaptureInput,
+    options: MediaOptions = {},
+  ): Promise<BinaryResult> {
+    return this.http.requestBinary(
+      'POST',
+      await this.url(['tools', 'html', 'capture']),
+      {
+        body: JSON.stringify(input),
+        headers: {
+          'Content-Type': 'application/json',
+          ...processingHeaders(options),
+        },
+        signal: options.signal,
+      },
+    );
+  }
   capabilities(): Promise<ConversionCapabilities> {
     return this.json('GET', ['conversions', 'capabilities']);
   }

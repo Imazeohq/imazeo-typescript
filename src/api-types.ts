@@ -69,14 +69,7 @@ export type XlsxOptions = {
   range?: string;
   showGridLines?: boolean;
   paperSize?:
-    | 'saved'
-    | 'A3'
-    | 'A4'
-    | 'A5'
-    | 'Letter'
-    | 'Legal'
-    | 'Tabloid'
-    | 'B5';
+    'saved' | 'A3' | 'A4' | 'A5' | 'Letter' | 'Legal' | 'Tabloid' | 'B5';
 };
 
 export type PptxOptions = {
@@ -135,12 +128,7 @@ export type ConversionJob = {
   id: string;
   projectId: string;
   status:
-    | 'queued'
-    | 'running'
-    | 'cancelling'
-    | 'completed'
-    | 'failed'
-    | 'cancelled';
+    'queued' | 'running' | 'cancelling' | 'completed' | 'failed' | 'cancelled';
   engine: 'docx' | 'xlsx' | 'pptx' | 'website';
   options: DocxOptions | XlsxOptions | PptxOptions | WebsiteOptions;
   credits: number;
@@ -243,22 +231,87 @@ export type ScanRecent = {
   accept: string | null;
 };
 
+export type QuoteKind =
+  | 'code.qr'
+  | 'code.barcode'
+  | 'pdf.info'
+  | 'pdf.render'
+  | 'pdf.merge'
+  | 'pdf.extract'
+  | 'pdf.compress'
+  | 'pdf.flatten'
+  | 'pdf.repair'
+  | 'pdf.text'
+  | 'pdf.images'
+  | 'pdf.ocr'
+  | 'pdf.pdfa'
+  | 'pdf.metadata'
+  | 'pdf.form-fields'
+  | 'pdf.organize'
+  | 'pdf.watermark'
+  | 'pdf.page-numbers'
+  | 'pdf.crop'
+  | 'pdf.resize'
+  | 'pdf.split'
+  | 'pdf.protect'
+  | 'pdf.unlock'
+  | 'pdf.redact'
+  | 'image.transform'
+  | 'image.to-pdf'
+  | 'docx.render'
+  | 'xlsx.render'
+  | 'pptx.render'
+  | 'website.capture'
+  | 'html.capture'
+  | 'pdf.html-to-pdf'
+  | 'pdf.website-to-pdf'
+  | 'docx.to-pdf'
+  | 'xlsx.to-pdf'
+  | 'pptx.to-pdf';
+export type ProcessingKind = QuoteKind | 'remote.fetch';
+export type ArtifactSaveKind =
+  | 'qr'
+  | 'barcode'
+  | 'pdf_render'
+  | 'pdf_merge'
+  | 'pdf_extract'
+  | 'pdf_compress'
+  | 'pdf_flatten'
+  | 'pdf_repair'
+  | 'pdf_text'
+  | 'pdf_images'
+  | 'pdf_ocr'
+  | 'pdf_pdfa'
+  | 'pdf_metadata'
+  | 'pdf_form_fields'
+  | 'pdf_organize'
+  | 'pdf_watermark'
+  | 'pdf_page_numbers'
+  | 'pdf_crop'
+  | 'pdf_resize'
+  | 'pdf_split'
+  | 'pdf_protect'
+  | 'pdf_unlock'
+  | 'pdf_redact'
+  | 'pdf_html'
+  | 'pdf_website'
+  | 'pdf_docx'
+  | 'pdf_xlsx'
+  | 'pdf_pptx'
+  | 'pdf_image'
+  | 'html_capture'
+  | 'image_transform';
+export type ArtifactKind =
+  | ArtifactSaveKind
+  | 'docx_render'
+  | 'xlsx_render'
+  | 'pptx_render'
+  | 'website_capture';
+
 export type CreditQuote = {
   replayEnabled: boolean;
   id: string;
-  kind:
-    | 'code.qr'
-    | 'code.barcode'
-    | 'pdf.info'
-    | 'pdf.render'
-    | 'pdf.merge'
-    | 'pdf.extract'
-    | 'image.transform'
-    | 'remote.fetch'
-    | 'docx.render'
-    | 'xlsx.render'
-    | 'pptx.render'
-    | 'website.capture';
+  kind: ProcessingKind;
   units: number;
   credits: number;
   unitCost: number;
@@ -268,37 +321,14 @@ export type CreditQuote = {
 };
 
 export type CreditQuoteInput = {
-  kind:
-    | 'code.qr'
-    | 'code.barcode'
-    | 'pdf.info'
-    | 'pdf.render'
-    | 'pdf.merge'
-    | 'pdf.extract'
-    | 'image.transform'
-    | 'docx.render'
-    | 'xlsx.render'
-    | 'pptx.render'
-    | 'website.capture';
+  kind: QuoteKind;
   units: number;
   remote?: true | false;
 };
 
 export type ProcessingStatus = {
   id: string;
-  kind:
-    | 'code.qr'
-    | 'code.barcode'
-    | 'pdf.info'
-    | 'pdf.render'
-    | 'pdf.merge'
-    | 'pdf.extract'
-    | 'image.transform'
-    | 'remote.fetch'
-    | 'docx.render'
-    | 'xlsx.render'
-    | 'pptx.render'
-    | 'website.capture';
+  kind: ProcessingKind;
   state: 'running' | 'completed' | 'failed';
   resultExpiresAt: string;
   hasResult: boolean;
@@ -306,36 +336,14 @@ export type ProcessingStatus = {
 };
 
 export type ProcessingLookupInput = {
-  kind:
-    | 'code.qr'
-    | 'code.barcode'
-    | 'pdf.info'
-    | 'pdf.render'
-    | 'pdf.merge'
-    | 'pdf.extract'
-    | 'image.transform'
-    | 'remote.fetch'
-    | 'docx.render'
-    | 'xlsx.render'
-    | 'pptx.render'
-    | 'website.capture';
+  kind: ProcessingKind;
   key: string;
 };
 
 export type ToolArtifact = {
   _id: string;
   projectId: string;
-  kind:
-    | 'qr'
-    | 'barcode'
-    | 'pdf_render'
-    | 'pdf_merge'
-    | 'pdf_extract'
-    | 'image_transform'
-    | 'docx_render'
-    | 'xlsx_render'
-    | 'pptx_render'
-    | 'website_capture';
+  kind: ArtifactKind;
   displayName: string;
   status: 'ready' | 'deleting';
   bytes: number;
@@ -398,8 +406,18 @@ export type ListOptions = {
   page?: number;
   limit?: number;
   q?: string;
-  kind?: string;
-  type?: string;
+  kind?: ArtifactKind;
+  type?:
+    | 'all'
+    | 'original'
+    | 'transform'
+    | 'qr'
+    | 'barcode'
+    | 'pdf'
+    | 'docx'
+    | 'xlsx'
+    | 'pptx'
+    | 'website';
   scope?: OutputScope;
   search?: string;
   status?: 'active' | 'paused' | 'deleted';
@@ -411,14 +429,21 @@ export type ScanQuery = {
   country?: string;
   bot?: boolean;
 };
-export type ArtifactSaveInput = {
-  kind:
-    | 'qr'
-    | 'barcode'
-    | 'pdf_render'
-    | 'pdf_merge'
-    | 'pdf_extract'
-    | 'image_transform';
+type GeneratedPdfKind =
+  | 'pdf_html'
+  | 'pdf_website'
+  | 'pdf_docx'
+  | 'pdf_xlsx'
+  | 'pdf_pptx'
+  | 'pdf_image';
+export type ArtifactSaveInput = (
+  | { kind: 'pdf_protect'; password: string }
+  | { kind: GeneratedPdfKind; password?: string }
+  | {
+      kind: Exclude<ArtifactSaveKind, GeneratedPdfKind | 'pdf_protect'>;
+      password?: never;
+    }
+) & {
   displayName: string;
   contentType: string;
   requestSnapshot?: Record<string, unknown>;
@@ -428,4 +453,7 @@ export type ArtifactSaveInput = {
 export type ProcessingResult =
   | BinaryResult
   | PdfInfo
+  | import('./pdf-types.js').PdfSplit
+  | import('./pdf-types.js').PdfImages
+  | import('./pdf-types.js').PdfPreview
   | { pages: PdfRenderPage[] };

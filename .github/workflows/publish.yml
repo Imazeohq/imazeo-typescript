@@ -57,6 +57,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run check:examples
 
       - name: Publish to npm (OIDC / provenance)
         run: npm run release
@@ -80,6 +81,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:examples
       - name: Prepare JSR package
         run: node scripts/prepare-jsr.mjs "$RUNNER_TEMP/jsr-package"
       - name: Check and publish to JSR (OIDC)

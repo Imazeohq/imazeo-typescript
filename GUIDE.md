@@ -1,222 +1,157 @@
-# Imazeo TypeScript / JavaScript integration guide
+# Imazeo integration guide
 
-## 1. Prepare a server integration
-
-Install the published package:
-
-```bash
-npm install @imazeo/sdk
-```
-
-Package: [`@imazeo/sdk`](https://www.npmjs.com/package/@imazeo/sdk) (npm org `imazeo`).
-Source: [Imazeohq/imazeo-typescript](https://github.com/Imazeohq/imazeo-typescript).
-Use the package README for runtime details.
-
-Create an Imazeo account and project, then issue a project key. Set IMAZEO_API_KEY
-in protected server configuration. The SDK uses https://api.imazeo.com by default.
-Pass the origin option to connect to a different API host. Use HTTPS outside
-loopback. GET /v1/api-key/context returns the project ID and key ID.
-
-Use the [getting started guide](https://imazeo.com/docs/getting-started/) to set
-up a project. [API key authentication](https://imazeo.com/docs/authentication/)
-covers creating and using your key.
-
-## 2. Generate a QR code and render a delivery note
-
-Download the [sample delivery note](https://imazeo.com/examples/assets/delivery-note.pdf)
-as `delivery-note.pdf` in your working directory. The example generates a QR code
-for a sample URL and renders both PDF pages to PNG. Processing uses your project credits.
-
-```typescript
-import { readFile, writeFile } from "node:fs/promises";
-import { Imazeo } from "@imazeo/sdk";
-const { IMAZEO_API_KEY: apiKey } = process.env;
-if (!apiKey) throw new Error("Set IMAZEO_API_KEY");
-const client = new Imazeo({ apiKey });
-const qr = await client.qr.generate({
-  content: "https://example.com/events/studio-open-day",
-  format: "svg",
-  size: 384,
-});
-await writeFile("event-check-in.svg", qr.data);
-const result = await client.pdf.render(await readFile("delivery-note.pdf"), {
-  pages: "1,2",
-  format: "png",
-});
-if ("pages" in result) {
-  for (const page of result.pages) {
-    await writeFile(
-      "delivery-page-" + page.pageNumber + ".png",
-      Buffer.from(page.data, "base64"),
-    );
-  }
-} else {
-  await writeFile("delivery-page.png", result.data);
-}
-```
-
-The default transport refuses HTTP redirects so project credentials stay on the
-configured API origin. Custom transport hooks must preserve that rule.
-Never forward project credentials to a redirected host.
-
-QR success is binary SVG. A one-page PDF render returns binary image bytes; multiple
-selected pages return base64 page data. This SDK's render result is:
-BinaryResult or { pages, requestId }. Decode base64 exactly once; use each page's contentType if you
-change the selected format. The example uses PNG and .png filenames deliberately.
-
-## 3. Upload and transform images
-
-Use the image upload method with file bytes and explicit filename/content type
-as documented in the README. It sends multipart field file and the exact
-X-Upload-Length file byte count. Filenames are metadata, not paths or resource IDs.
-Keep the returned image ID, then create a transform with imageId and transform.
-REST uses \_id; use the native ID accessor shown in the README.
-
-CACHE and PERSIST retain derivatives according to their mode rules. EPHEMERAL
-only returns immediate bytes. All transform success bodies are binary. Image
-originals preserve original metadata; generated derivatives strip metadata.
-The HTTP guides are /docs/images/, /docs/transforms/ and /docs/quickstart/.
-
-## 4. Choose PDF and code inputs
-
-PDF info returns parsed JSON. Obtain processing prices from a credit quote. Page numbers are one-based. Select
-pages, a complete rangeStart/rangeEnd pair, or render-only all=true; do not combine
-selectors. Render defaults to page 1; extract requires an explicit selection.
-Merge upload order determines document order. Encrypted/invalid PDFs are rejected.
-
-QR and barcode generation return PNG or SVG; quote their processing credits. Barcode
-content must be a string, including numeric identifiers with leading zeros.
-Send numbers and booleans as native values, and omit unused optional fields instead
-of null. A barcode renderer does not assign registered retail identifiers; QR
-generation encodes static content. Use the dynamic QR resource for managed redirect links.
-Detailed guides: /docs/pdf/, /docs/qr/, /docs/barcodes/ and /docs/workflows/.
-
-## 5. Handle pagination, downloads and errors
-
-Image/transform lists return a Page wrapper with items and page/limit/total/pages.
-Pagination is explicit; clients do not silently fetch all pages. Only image lists
-accept q as a filename-prefix filter; transformation lists accept page and limit.
-This is not unrestricted full-text search.
-Binary results contain bytes, content type, headers and request ID. Derivative
-downloads support conditional ETags. A not-modified result has no new bytes:
-retain your cached file instead of replacing it with an empty body.
-
-SDK errors expose status, code, request ID and details using native language names
-listed in the README. Network errors do not guarantee an HTTP status. Log only
-sanitized diagnostics; never log a key, source media or base64 PDF pages. Fix
-validation/authentication/entitlement failures. For temporary 429 or busy responses,
-use bounded backoff only when replay is safe and honor Retry-After if supplied.
-A timed-out mutation may already have completed. Use operation or conversion
-lookup with its original key before repeating it. Inspect quote replay support
-and operation state; the SDK does not automatically retry mutations.
-See /docs/errors/ and /docs/troubleshooting/.
-
-## 6. Retain outputs and operate in production
-
-PDF/code output is transient unless you retain the bytes or save a private
-artifact. The artifacts and outputs resources support storage and inventory.
-Use `client.outputs.summary('generated')` to count generated outputs.
-Pass `scope=generated` in the outputs list query to apply the same filter.
-Account/project/key management, billing and Admin APIs remain outside the SDK.
-Use Customer Bearer authentication for account management, not a project key.
-Do not combine Bearer and X-API-Key in one request.
-
-There is no public CDN or customer signed-delivery URL in this contract. Deliver
-bytes through your own authorized server. Never bundle a project key into browser,
-mobile or end-user applications. Your server must enforce its own per-user access.
-
-Bound source sizes, output bytes, page counts and concurrency: these SDKs buffer
-media and base64 pages require extra memory. Default client timeouts are 30 seconds
-for light operations, 60 seconds for images and 120 seconds for PDFs; they do not
-extend backend worker deadlines. Check assigned account limits, not just public
-pricing templates. Cache hits still consume output bandwidth; an authenticated
-derivative 304 consumes no output bandwidth. Deletion refunds storage, not past
-credits/bandwidth. Expiry and physical cleanup are separate.
-
-Production and reference paths: /docs/outputs/, /docs/limits/, /docs/security/,
-/docs/production/ and /docs/api-reference/. The developer OpenAPI download is
-/openapi/imazeo-developer.json. The SDK also ships an API-key OpenAPI snapshot in
-`openapi/backend.json`, covering its project resources and excluding admin/account
-operations.
-
-## Processing, conversions and dynamic QR
-
-Get a credit quote before creating a conversion. Quote kinds are `docx.render`,
-`xlsx.render`, `pptx.render` and `website.capture`, each with `units: 1` for a
-single selected page, sheet, slide or website image. Conversion creation requires
-an owned, unexpired quote and a UUID v4 idempotency key. Rendering options go in
-the query; website URLs go in the JSON body. Check conversion capabilities for
-enabled engines, allowed formats and limits.
-
-Creation returns a job with status `queued`, `running`, `cancelling`, `completed`,
-`failed` or `cancelled`. Keep its ID and key. Check status at bounded intervals;
-download or save only a completed job. `lookup` recovers a job by its original
-key. Downloaded results expire; saving creates a private artifact. Cancellation
-and failures are terminal outcomes to inspect before submitting more work.
-
-For synchronous media operations, request quotes with `code.qr`, `code.barcode`,
-`pdf.info`, `pdf.render`, `pdf.merge`, `pdf.extract` or `image.transform`.
-Pass `remote: true` when quoting a transform from a public URL. Prices come from
-the quote. Processing options send `Idempotency-Key` and `X-Quote-ID` headers;
-keep the same key only for the same operation and payload. Inspect `replayEnabled`
-before relying on durable replay. Operation status and kind/key lookup let you
-recover a retained result without starting another mutation. Results may be raw
-bytes or parsed PDF JSON; operation IDs are available in
-binary result headers. The clients do not automatically retry mutations.
-
-Dynamic QR links have separate create and edit methods. Creation takes `name`,
-`destination` and optional `analyticsEnabled`; edits require `expectedRevision`
-and a fresh idempotency key for each distinct edit. Set `status` to `active`,
-`paused` or `deleted`. A link's `redirectUrl` is the content to encode with QR
-generation. Store its QR styling using `qrOptions` in an edit. Capability checks
-report access to editing, analytics and active-code limits.
-
-Analytics accept `days`, `device`, `browser`, `country` and `bot`. Browser values
-are lowercase: `chrome`, `edge`, `firefox`, `safari`, `other`, `unknown`; devices
-are `desktop`, `mobile`, `tablet`, `bot`, `unknown`. CSV export returns binary
-content. Counts cover the retained analytics window; `recordedScans` may be absent
-when analytics is unavailable. Treat scan details and exports as private data.
-
-QR and barcode inputs support `transparent` and optional `design`. A design
-contains `schemaVersion: 1`, `templateVersion: 1` and an allowed `template`:
-`classic`, `rounded`, `dots` or `label`. Barcode designs support `classic` and
-`label`; QR designs also support module/finder styles and an owned `logoImageId`.
-Inspect `x-code-scan` and `x-code-warnings` in response headers for scan checks.
-
-Artifact save accepts file bytes plus `kind`, `displayName`, `contentType` and
-optional `requestSnapshot`/`sourceImageId`. Upload-save kinds are `qr`, `barcode`,
-`pdf_render`, `pdf_merge`, `pdf_extract` and `image_transform`. Use conversion
-save for document and website job outputs. Artifact and output lists return
-pagination metadata and do not fetch additional pages automatically. Artifact
-filters are `q` and `kind`. Output lists support `q`, `type` and `scope`.
-Use `scope: generated` for generated outputs in lists and counts. Dynamic QR
-lists use `search` and `status`. Conversion lists return up to 50 jobs for one engine.
-
-### Capture a website
+This guide follows the SDK source distributed alongside it. Use the [README](README.md) for installation and authentication. Examples use Node.js ES modules. The snippets below share this setup.
 
 ```ts
-import { randomUUID } from "node:crypto";
+import { randomUUID } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { Imazeo, ImazeoError } from '@imazeo/sdk';
 
-const quote = await client.credits.quote({ kind: "website.capture", units: 1 });
+const apiKey = process.env.IMAZEO_API_KEY;
+if (!apiKey) throw new Error('Set IMAZEO_API_KEY');
+const client = new Imazeo({ apiKey });
+```
+
+## Credits and recovery
+
+Request a quote before a priced operation to see `credits` and `expiresAt`. Use one unit per operation except `pdf.render`, where the count is the number of selected pages. Set `remote: true` for an image URL in `image.transform` or `image.to-pdf`. A quote is specific to the project, operation, units and remote-fetch choice.
+
+```ts
+const quote = await client.credits.quote({ kind: 'code.qr', units: 1 });
 const key = randomUUID();
-const job = await client.conversions.website(
-  "https://imazeo.com",
-  {
-    idempotencyKey: key,
-    quoteId: quote.id,
-  },
-  { mode: "viewport", width: 1440, height: 900 },
+const result = await client.qr.generate(
+  { content: 'https://imazeo.com/docs/', format: 'png', size: 384 },
+  undefined,
+  { quoteId: quote.id, idempotencyKey: key },
 );
-const status = await client.conversions.get(job.id);
-if (status.status === "completed") {
-  const image = await client.conversions.download(job.id);
-  await writeFile("website.png", image.data);
-  const artifact = await client.conversions.save(job.id);
-  console.log(artifact._id);
+await writeFile('docs.png', result.data, { flag: 'wx' });
+```
+
+Use a fresh UUIDv4 for each logical mutation. Store it with the intended request before sending. The second argument to `qr.generate`, `barcodes.generate` and `transforms.create` is an optional abort signal. The third carries processing headers.
+
+If a request times out, check `quote.replayEnabled`. For replayable processing requests, call `client.operations.lookup({ kind: 'code.qr', key })` with the original kind and key. Check `state`, `hasResult` and `resultExpiresAt` before calling `client.operations.result(operation.id)`. A retained result can contain bytes or structured PDF data. Never reuse a key for changed inputs.
+
+## Images and codes
+
+```ts
+const original = await client.images.upload(await readFile('photo.jpg'), {
+  filename: 'photo.jpg',
+  contentType: 'image/jpeg',
+});
+const thumbnail = await client.transforms.create({
+  imageId: original._id,
+  mode: 'EPHEMERAL',
+  transform: { width: 480, height: 320, fit: 'cover', format: 'webp' },
+});
+await writeFile('thumbnail.webp', thumbnail.data, { flag: 'wx' });
+```
+
+The upload stores the original and sends its byte count in `X-Upload-Length`. The SDK accepts a `Uint8Array`, `ArrayBuffer`, `Blob` or an object with `data` and optional `filename` and `contentType`. Provide exactly one of `imageId` and `url` for a transform. `EPHEMERAL` returns the derivative immediately. `CACHE` and `PERSIST` support later retrieval while the derivative is available. Pass the original ETag to `transforms.download(id, { ifNoneMatch })` and reuse your cached bytes when `notModified` is true.
+
+For barcodes, pass a string to preserve leading zeros. Choose `code128`, `code39`, `ean13`, `ean8`, `upca` or `itf14`. QR and barcode output can be PNG or SVG. A custom design uses `schemaVersion: 1`, `templateVersion: 1` and a template. Barcodes support `classic` and `label`. QR designs also support `rounded` and `dots`. Inspect `headers['x-code-scan']` and `headers['x-code-warnings']` when present.
+
+## PDF tools
+
+Read the PDF into memory once. For a two-page input, download the [delivery note](https://imazeo.com/examples/assets/delivery-note.pdf) as `delivery-note.pdf`.
+
+```ts
+const pdf = await readFile('delivery-note.pdf');
+const rendered = await client.pdf.render(pdf, { pages: '1,2', format: 'png' });
+if ('pages' in rendered) {
+  for (const page of rendered.pages) {
+    await writeFile('page-' + page.pageNumber + '.png',
+      Buffer.from(page.data, 'base64'), { flag: 'wx' });
+  }
+} else {
+  await writeFile('page.png', rendered.data, { flag: 'wx' });
 }
 ```
 
-File submissions use `conversions.docx(bytes, request, options)`, `xlsx` or
-`pptx`. Supply `idempotencyKey` and `quoteId` in `request`. Existing QR/barcode
-and transform methods accept processing options after the optional signal;
-PDF methods accept them in their options object.
+Page numbers start at 1. Select `pages` or the pair `rangeStart` and `rangeEnd`. Rendering also accepts `all: true` and defaults to page one. A single selected page returns binary image bytes. Multiple pages return base64 strings with individual dimensions and media types.
+
+| Goal | Methods on `client.pdf` | Inputs and outputs |
+| --- | --- | --- |
+| Inspect | `info`, `metadataSource`, `formFieldsSource` | Page count, dimensions, optional inspection details, current metadata or form controls |
+| Select and order | `merge`, `extract`, `thumbnails`, `organize` | Upload files in order. Layout entries use one-based `source` and `page` plus `rotation` of 0, 90, 180 or 270 degrees. Thumbnail entries can be null. |
+| Split | `split` | Use `splitMode: 'pages'` or `splitMode: 'ranges'` with `ranges`. Decode each `parts[i].pdf` from base64. |
+| Extract content | `text`, `images` | Decode `text.data` with `TextDecoder`. Each embedded image has a page, dimensions and base64 `png`. |
+| Edit document fields | `metadata`, `formFields` | Omit unchanged metadata keys and send an empty string to clear one. Pass `values` as an array of `{ name, value }` for editable fields. |
+| Optimize | `compress`, `flatten`, `repair` | Choose `lossless`, `balanced` or `strong` compression. Flatten forms, annotations or both. |
+| Add text | `ocr`, `watermark`, `pageNumbers` | OCR accepts `eng`, `spa` or `fra`. Watermarks take either text or an image. Use `ranges` to select pages. |
+| Archive | `pdfa` | Select PDF/A part 1, 2 or 3 with `part`. |
+| Adjust geometry | `cropSource`, `crop`, `resize` | Read a page PNG before defining the crop box. Choose A4, Letter or custom millimeter dimensions for resize. |
+| Remove sensitive content | `redactSource`, `redact` | Inspect the source page and supply `boxes` with a page number and four edges. Review the exported PDF. |
+| Manage passwords | `protect`, `unlock` | Send `password` in the options object. Restricted PDFs require the owner password to unlock. |
+
+Crop and redaction coordinates use integer thousandths of the displayed page, starting at the upper left. Each box has `left`, `top`, `right` and `bottom`. Use redaction to remove sensitive content. Cropping only changes the visible area.
+
+### Preview an edit
+
+```ts
+const numbered = await client.pdf.pageNumbers(pdf, {
+  numberFormat: 'page-of-total', position: 'bottom-center', preview: true,
+});
+if (numbered.firstPage) {
+  await writeFile('preview.png', Buffer.from(numbered.firstPage, 'base64'), { flag: 'wx' });
+}
+await writeFile('numbered.pdf', Buffer.from(numbered.pdf, 'base64'), { flag: 'wx' });
+```
+
+Edits that support `preview: true` include metadata, forms, OCR, PDF/A, flattening, repair, watermarks, page numbering, crop, resize and redaction. The result includes the full base64 PDF, `pageCount`, `requestId` and a base64 PNG or `null`. Check `previewPageNumber` when present. Reuse the returned PDF to avoid paying for another export. Omit `preview` for binary PDF output.
+
+## Direct PDF and HTML rendering
+
+```ts
+const report = await client.pdf.fromOffice('docx', await readFile('report.docx'), {
+  source: { renderHeaders: true, renderFooters: true },
+  pdf: { paperSize: 'A4', marginLeft: 16, marginRight: 16 },
+});
+await writeFile('report.pdf', report.data, { flag: 'wx' });
+```
+
+- `fromOffice` accepts `docx`, `xlsx` or `pptx`. Keep document rendering options in `source` and PDF paper, margins, password and preview controls in `pdf`. Spreadsheet paper settings and PDF paper settings are separate.
+- `fromImage` accepts one stored image ID or public image URL and optional transforms. Omit image format, quality and storage mode.
+- `fromHtml` accepts HTML and optional CSS. Embed assets directly. Scripts and external network and file access are blocked. `fromWebsite` accepts a public URL. Use `capture` for viewport, element or clip selection.
+- For a preview, set `preview: true` on the HTML, website or image input, or inside the Office `pdf` object. These methods return the PDF directly without a job ID.
+- `client.conversions.captureHtml({ html, css, format: 'png' })` returns image bytes directly.
+
+## Conversion jobs
+
+Use asynchronous jobs for image output from Office files and public websites. Check `client.conversions.capabilities()` for enabled engines and limits. The four submission methods require a matching quote and idempotency key.
+
+```ts
+const conversionQuote = await client.credits.quote({ kind: 'website.capture', units: 1 });
+const conversionKey = randomUUID();
+const job = await client.conversions.website(
+  'https://imazeo.com',
+  { quoteId: conversionQuote.id, idempotencyKey: conversionKey },
+  { mode: 'viewport', width: 1440, height: 900, format: 'png' },
+);
+console.log('Submitted conversion', job.id, job.status);
+```
+
+Use `conversions.lookup(conversionKey)` if submission was interrupted. Check `conversions.get(job.id)` with bounded backoff. Stop on `completed`, `failed` or `cancelled`. Download a completed result with `conversions.download(job.id)` or retain it with `conversions.save(job.id)` before expiry. Use `conversions.cancel(job.id)` to request cancellation. Office jobs accept bytes as the first argument and use `docx.render`, `xlsx.render` or `pptx.render` for their quotes.
+
+## Dynamic links, storage and pagination
+
+Use `dynamicCodes.capabilities()` to check limits. Pass a UUIDv4 as the second argument to `create`. For `update(id, changes, key)` include the latest `expectedRevision` in `changes` and use a fresh key. Treat analytics and CSV exports as private data.
+
+Image, transform, artifact, dynamic code and output lists return `items`, `page`, `limit`, `total`, `pages` and `requestId`. Request each page explicitly. `conversions.list(engine)` returns a job array. For generated outputs use `outputs.list({ scope: 'generated' })` and `outputs.summary('generated')`.
+
+Use `artifacts.save(bytes, input)` to retain a private file. Set `kind`, `displayName` and the exact media type. Save individual split PDFs as `pdf_split`, extracted PNGs as `pdf_images`, and text as `pdf_text` with `text/plain`. Saving `pdf_protect` requires its password for validation. Keep credentials, passwords and source data out of `requestSnapshot`. Download through your authorized server.
+
+## Errors
+
+```ts
+try {
+  const counts = await client.outputs.summary('generated');
+  console.log('Generated outputs', counts.total);
+} catch (error) {
+  if (error instanceof ImazeoError) {
+    console.error(error.status, error.code, error.requestId);
+  }
+  throw error;
+}
+```
+
+Handle authentication, permission, validation and quota errors before retrying. Network failures can lack an HTTP status. Limit diagnostic logs to safe identifiers and error codes. See the [error guide](https://imazeo.com/docs/errors/).

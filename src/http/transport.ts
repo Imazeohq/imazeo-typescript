@@ -1,8 +1,4 @@
-import {
-  NetworkError,
-  mapHttpError,
-  type ImazeoError,
-} from '../errors.js';
+import { NetworkError, mapHttpError, type ImazeoError } from '../errors.js';
 import type { BinaryResult } from '../types.js';
 import {
   DEFAULT_API_VERSION,
@@ -46,7 +42,7 @@ export function normalizeBaseUrl(raw: string): string {
   try {
     url = new URL(raw);
   } catch {
-    throw new Error(`Invalid baseUrl: ${raw}`);
+    throw new Error('Invalid baseUrl');
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error('baseUrl must use http or https');
@@ -59,9 +55,7 @@ export function normalizeBaseUrl(raw: string): string {
   url.search = '';
   url.hash = '';
   const originAndPath =
-    path && path !== '/'
-      ? `${url.origin}${path}`
-      : url.origin;
+    path && path !== '/' ? `${url.origin}${path}` : url.origin;
   return originAndPath.replace(/\/+$/, '');
 }
 
@@ -99,7 +93,11 @@ export class HttpTransport {
 
   path(segments: string[]): string {
     const joined = segments
-      .map((s) => encodeURIComponent(s).replace(/%2F/g, '/'))
+      .map((s) => {
+        if (!s || s === '.' || s === '..')
+          throw new Error('Invalid path segment');
+        return encodeURIComponent(s);
+      })
       .join('/');
     return `${this.config.baseUrl}/${this.config.apiVersion}/${joined}`;
   }
@@ -145,6 +143,25 @@ export class HttpTransport {
       signal?: AbortSignal;
     } = {},
   ): Promise<BinaryResult> {
+    const result = await this.requestMedia(method, url, init);
+    if ('meta' in result)
+      throw new NetworkError({
+        message: 'Expected binary media',
+        requestId: result.meta.requestId,
+      });
+    return result;
+  }
+
+  async requestMedia(
+    method: string,
+    url: string,
+    init: {
+      body?: BodyInit | null;
+      headers?: Record<string, string>;
+      timeoutMs?: number;
+      signal?: AbortSignal;
+    } = {},
+  ): Promise<BinaryResult | JsonSuccess<unknown>> {
     const headers: Record<string, string> = {
       Accept: '*/*',
       'X-API-Key': this.config.apiKey,
@@ -178,18 +195,27 @@ export class HttpTransport {
       };
     }
     if (!response.ok) throw await this.errorFromResponse(response);
+    if (
+      response.headers
+        .get('content-type')
+        ?.toLowerCase()
+        .includes('application/json')
+    )
+      return this.parseJsonEnvelope(response);
     const buf = new Uint8Array(await response.arrayBuffer());
     const headerMap = headerRecord(response.headers);
     return {
       data: buf,
-      contentType: response.headers.get('content-type') ?? 'application/octet-stream',
+      contentType:
+        response.headers.get('content-type') ?? 'application/octet-stream',
       requestId: response.headers.get('x-request-id') ?? '',
       headers: headerMap,
       etag: response.headers.get('etag') ?? undefined,
       width: numHeader(response.headers, 'x-image-width'),
       height: numHeader(response.headers, 'x-image-height'),
       format: response.headers.get('x-image-format') ?? undefined,
-      transformationId: response.headers.get('x-transformation-id') ?? undefined,
+      transformationId:
+        response.headers.get('x-transformation-id') ?? undefined,
       cache: response.headers.get('x-cache') ?? undefined,
       pdfPage: numHeader(response.headers, 'x-pdf-page'),
     };
@@ -224,50 +250,6 @@ export class HttpTransport {
     return this.parseJsonEnvelope<T>(response);
   }
 
-  async requestMultipartBinary(
-    method: string,
-    url: string,
-    form: FormData,
-    init: {
-      uploadLength?: number;
-      timeoutMs?: number;
-      signal?: AbortSignal;
-      headers?: Record<string, string>;
-    } = {},
-  ): Promise<BinaryResult | JsonSuccess<unknown>> {
-    const headers: Record<string, string> = {
-      Accept: '*/*',
-      'X-API-Key': this.config.apiKey,
-      'User-Agent': this.config.userAgent,
-      ...init.headers,
-    };
-    if (init.uploadLength !== undefined)
-      headers['X-Upload-Length'] = String(init.uploadLength);
-    const response = await this.send(url, {
-      method,
-      headers,
-      body: form,
-      timeoutMs: init.timeoutMs,
-      signal: init.signal,
-    });
-    if (!response.ok) throw await this.errorFromResponse(response);
-    const ct = response.headers.get('content-type') ?? '';
-    if (ct.includes('application/json'))
-      return this.parseJsonEnvelope(response);
-    const buf = new Uint8Array(await response.arrayBuffer());
-    return {
-      data: buf,
-      contentType: ct || 'application/octet-stream',
-      requestId: response.headers.get('x-request-id') ?? '',
-      headers: headerRecord(response.headers),
-      etag: response.headers.get('etag') ?? undefined,
-      width: numHeader(response.headers, 'x-image-width'),
-      height: numHeader(response.headers, 'x-image-height'),
-      format: response.headers.get('x-image-format') ?? undefined,
-      pdfPage: numHeader(response.headers, 'x-pdf-page'),
-    };
-  }
-
   private async send(
     url: string,
     init: {
@@ -297,12 +279,15 @@ export class HttpTransport {
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         throw new NetworkError({
-          message: `Request timed out after ${timeoutMs}ms`,
+          message: init.signal?.aborted
+            ? 'Request cancelled'
+            : `Request timed out after ${timeoutMs}ms`,
           cause: error,
         });
       }
       throw new NetworkError({
-        message: error instanceof Error ? error.message : 'Network request failed',
+        message:
+          error instanceof Error ? error.message : 'Network request failed',
         cause: error,
       });
     } finally {
@@ -311,7 +296,9 @@ export class HttpTransport {
     }
   }
 
-  private async parseJsonEnvelope<T>(response: Response): Promise<JsonSuccess<T>> {
+  private async parseJsonEnvelope<T>(
+    response: Response,
+  ): Promise<JsonSuccess<T>> {
     const requestId = response.headers.get('x-request-id') ?? undefined;
     let payload: unknown;
     try {
@@ -330,7 +317,8 @@ export class HttpTransport {
         cause: error,
       });
     }
-    if (!response.ok) throw this.errorFromPayload(response.status, payload, requestId);
+    if (!response.ok)
+      throw this.errorFromPayload(response.status, payload, requestId);
     if (
       !payload ||
       typeof payload !== 'object' ||

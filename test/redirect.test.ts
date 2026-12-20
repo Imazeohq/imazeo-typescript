@@ -6,13 +6,16 @@ import { Imazeo } from '../src/index.js';
 async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('No test address');
-  return `http://127.0.0.1:${address.port}`;
+  if (!address || typeof address === 'string')
+    throw new Error('No test address');
+  return `http://${address.address}:${address.port}`;
 }
 
 async function close(server: Server) {
   server.closeAllConnections();
-  await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  await new Promise<void>((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve())),
+  );
 }
 
 it('does not forward the project key across an HTTP redirect', async () => {

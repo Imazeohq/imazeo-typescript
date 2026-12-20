@@ -87,7 +87,13 @@ export class Imazeo {
   private resolveProjectId(): Promise<string> {
     if (this.configuredProjectId)
       return Promise.resolve(this.configuredProjectId);
-    this.projectIdPromise ??= this.context.get().then((c) => c.projectId);
+    this.projectIdPromise ??= this.context
+      .get()
+      .then((c) => c.projectId)
+      .catch((error: unknown) => {
+        this.projectIdPromise = undefined;
+        throw error;
+      });
     return this.projectIdPromise;
   }
 }

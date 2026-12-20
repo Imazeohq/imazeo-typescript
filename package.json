@@ -13,21 +13,25 @@
   },
   "files": [
     "dist",
+    "src",
+    "examples",
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
     "GUIDE.md",
-    "openapi/backend.json"
+    "openapi/backend.json",
+    "openapi/contract-meta.json"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "check:examples": "node scripts/check-examples.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "tsc --noEmit",
+    "lint": "npm run typecheck",
     "prepack": "npm run build",
     "release": "node scripts/release.mjs"
   },
